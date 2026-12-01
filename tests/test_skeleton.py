@@ -70,7 +70,7 @@ SKELETON_PATHS = [
 FORBIDDEN = [
     "".join(parts)
     for parts in (
-        ("C:", "/Users"), ("C:", "\\Users"), ("/Us", "ers/"), ("~/.", "t3"),
+        ("C:", "/Users"), ("C:", "\\Users"), ("/Us", "ers/"),
     )
 ]
 

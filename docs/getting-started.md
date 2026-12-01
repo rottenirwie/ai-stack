@@ -2,7 +2,7 @@
 
 Goal: from a fresh copy of the repo to your first logged run, in roughly 15 minutes (an estimate, not a measurement: the commands take seconds, most of the time goes on writing and reviewing your first brief). Follow the steps in order and run every command from the repo root. Commands are shown twice: Windows (`py -3`) and macOS / Linux (`python3`). Use the one for your machine.
 
-You need Python 3 (tested on 3.13 and 3.14). Git is optional but recommended, and Obsidian is optional.
+You need Python 3 (tested locally on 3.13, 3.14 and 3.12; see the CI workflow for the versions it targets). Git is optional but recommended, and Obsidian is optional.
 
 ## 1. Get the repo and open it as your vault
 

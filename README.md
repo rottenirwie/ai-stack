@@ -23,7 +23,7 @@ People who already use two or more AI coding tools (for example Claude Code, Cod
 
 ## Quickstart (an estimated 5 minutes)
 
-You need Python 3 (developed and tested on 3.13 and 3.14) and a copy of this repo. Run everything from the repo root. Windows uses `py -3`; macOS and Linux use `python3`.
+You need Python 3 (tested locally on 3.13 and 3.14 on Windows and 3.12 on Linux; the CI workflow also targets 3.10, 3.12 and 3.14) and a copy of this repo. Run everything from the repo root. Windows uses `py -3`; macOS and Linux use `python3`.
 
 1. Create your local config from the example (`config/providers.json` is gitignored, so it stays on your machine):
 

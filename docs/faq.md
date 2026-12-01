@@ -6,7 +6,7 @@ Short answers to the things people hit. Commands use `python3`; on Windows write
 
 **Do I need Obsidian?** No. The notes are plain Markdown and the scripts are plain Python. Obsidian only adds the `00-Bases/` dashboards and wikilink navigation.
 
-**Which Python versions work?** The scripts use only the standard library and, as far as the authors checked, nothing newer than Python 3.9 features. The tests were run locally on 3.13 and 3.14 only; other versions are untested. If this repo has a CI workflow, see the CI workflow for which versions it runs. This page makes no claim about CI results.
+**Which Python versions work?** The scripts use only the standard library and, as far as the authors checked, nothing newer than Python 3.9 features. The tests were run locally on 3.13 and 3.14 (Windows) and 3.12 (Linux); other versions are untested locally. If this repo has a CI workflow, see the CI workflow for which versions it runs. This page makes no claim about CI results.
 
 **`route_check.py` says `config/providers.json` is missing.** Copy `config/providers.example.json` to `config/providers.json` (Getting started, step 2), or point `AI_STACK_CONFIG` at a config file. A missing or malformed config always gives one error line that names `config/providers.example.json`, a non-zero exit status and no traceback.
 
