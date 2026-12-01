@@ -80,7 +80,11 @@ class LogRunCase(unittest.TestCase):
 class WriteTests(LogRunCase):
     def test_writes_run_note_with_frontmatter(self):
         self.assertEqual(self.invoke("--leg", "fallback"), 0)
-        self.assertEqual(self.out.strip(), str(self.destination))
+        # Compare file identity, not text: a temp dir may be spelled differently when printed
+        # (Windows 8.3 short names such as RUNNER~1, or the macOS /var -> /private/var symlink).
+        printed = self.out.strip()
+        self.assertEqual(Path(printed).name, self.destination.name)
+        self.assertTrue(os.path.samefile(printed, self.destination))
         raw = self.destination.read_bytes()
         self.assertNotIn(b"\r", raw)
         frontmatter, body, errors = vault_schema.parse_frontmatter(raw.decode("utf-8"))
