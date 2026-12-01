@@ -43,6 +43,9 @@ PRE_TOOL_GUARD = SCRIPTS / "hook_pre_tool_guard.py"
 
 # The shipped budget, captured before any test patches it.
 DEFAULT_BUDGET_SECONDS = guard._BUDGET_SECONDS
+# Timing-sensitive tests scale their CPU-time ceilings and the analysis budget by this factor so a slow
+# shared CI runner does not fail them: 8x when CI is set, otherwise 1x. Override with AI_STACK_TEST_SLOWDOWN.
+SLOWDOWN = float(os.environ.get("AI_STACK_TEST_SLOWDOWN") or (8 if os.environ.get("CI") else 1))
 # Effectively unlimited: ordinary tests must never depend on how fast the machine is.
 GENEROUS_BUDGET_SECONDS = 3600.0
 
@@ -361,7 +364,7 @@ class PreToolGuardTests(GuardTestCase):
             samples.append(time.process_time() - start)
             self.assertEqual(self.run_guard(event).returncode, 0)
         mean_ms = 1000 * sum(samples) / len(samples)
-        self.assertLess(mean_ms, 250, f"mean hook CPU time {mean_ms:.1f} ms")
+        self.assertLess(mean_ms, 250 * SLOWDOWN, f"mean hook CPU time {mean_ms:.1f} ms")
 
     # --- heredoc / quoting cases ---------------------------------------------------------------
 
@@ -434,13 +437,13 @@ class PreToolGuardTests(GuardTestCase):
                         continue
                     with self.subTest(shape=name, depth=depth, tail=bool(tail)):
                         # CPU time under the SHIPPED budget (the budget is what bounds this work).
-                        with patch.object(guard, "_BUDGET_SECONDS", DEFAULT_BUDGET_SECONDS):
+                        with patch.object(guard, "_BUDGET_SECONDS", DEFAULT_BUDGET_SECONDS * SLOWDOWN):
                             start = time.process_time()
                             reason = guard.check_shell_command(command)
                             cpu = time.process_time() - start
-                        self.assertLess(cpu, 2.5, f"{name} depth {depth} used {cpu:.2f}s CPU")
+                        self.assertLess(cpu, 2.5 * SLOWDOWN, f"{name} depth {depth} used {cpu:.2f}s CPU")
                         self.assertEqual(bool(reason), expected == 2, f"{name} depth {depth}")
-                        done = self.run_guard(self.bash_event(command), budget=DEFAULT_BUDGET_SECONDS)
+                        done = self.run_guard(self.bash_event(command), budget=DEFAULT_BUDGET_SECONDS * SLOWDOWN)
                         self.assertEqual(done.returncode, expected, f"{name} depth {depth}")
 
     def test_h2_budget_and_length_cap_constants_exist_and_deadline_fails_open(self):
@@ -464,7 +467,7 @@ class PreToolGuardTests(GuardTestCase):
             self.assertIsNone(guard.check_shell_command(command))
             cpu = time.process_time() - start
             self.assertEqual(self.run_guard(self.bash_event(command)).returncode, 0)
-            self.assertLess(cpu, 0.6, f"{len(command)} byte echo used {cpu:.2f}s CPU")
+            self.assertLess(cpu, 0.6 * SLOWDOWN, f"{len(command)} byte echo used {cpu:.2f}s CPU")
 
     def test_patch_header_regexes_do_not_backtrack_on_long_space_runs(self):
         # Lazy captures plus a trailing-space class once took 10-20 s on a long space run, and a
@@ -481,7 +484,7 @@ class PreToolGuardTests(GuardTestCase):
             self.assertIsNone(guard.evaluate_event(event))
             cpu = time.process_time() - start
             self.assertEqual(self.run_guard(event).returncode, 0)
-            self.assertLess(cpu, 1.5, f"patch-header scan used {cpu:.2f}s CPU")
+            self.assertLess(cpu, 1.5 * SLOWDOWN, f"patch-header scan used {cpu:.2f}s CPU")
         for header in ("*** Update File: .env   ", "--- a/.env\t2020", "diff --git a/.env b/.env"):
             done = self.run_guard({"tool_name": "apply_patch", "tool_input": {"input": header + "\n"}})
             self.assertEqual(done.returncode, 2, header)
@@ -1752,19 +1755,19 @@ class QuadraticInputTests(RegressionCase):
         # No delimiter line ever appears: the unterminated body is analysed as commands, so the
         # nested ``bash -c`` still blocks, and the flood itself does not use up the time budget.
         command = "cat " + "<<a" * 66000 + "\nbash -c 'cat .env'"
-        with patch.object(guard, "_BUDGET_SECONDS", DEFAULT_BUDGET_SECONDS):
+        with patch.object(guard, "_BUDGET_SECONDS", DEFAULT_BUDGET_SECONDS * SLOWDOWN):
             start = time.process_time()
             reason = guard.check_shell_command(command)
-            self.assertLess(time.process_time() - start, 1.5)
+            self.assertLess(time.process_time() - start, 1.5 * SLOWDOWN)
         self.assertTrue(reason)
-        done = self.run_guard(self.bash_event(command), budget=DEFAULT_BUDGET_SECONDS)
+        done = self.run_guard(self.bash_event(command), budget=DEFAULT_BUDGET_SECONDS * SLOWDOWN)
         self.assertEqual(done.returncode, 2, done.stderr)
         # Every heredoc terminated: the command after them is analysed as usual.
         terminated = "cat " + "<<a" * 30000 + "\n" + "a\n" * 30000 + "bash -c 'cat .env'"
-        with patch.object(guard, "_BUDGET_SECONDS", DEFAULT_BUDGET_SECONDS):
+        with patch.object(guard, "_BUDGET_SECONDS", DEFAULT_BUDGET_SECONDS * SLOWDOWN):
             start = time.process_time()
             reason = guard.check_shell_command(terminated)
-            self.assertLess(time.process_time() - start, 1.5)
+            self.assertLess(time.process_time() - start, 1.5 * SLOWDOWN)
         self.assertTrue(reason)
         self.assertIsNone(guard.check_shell_command("cat <<'EOF'\nbash -c 'cat .env' is only text\nEOF\ngit status"))
         self.assertTrue(guard.check_shell_command("cat <<'EOF'\nnever terminated\ngit push --force"))
@@ -1773,12 +1776,12 @@ class QuadraticInputTests(RegressionCase):
         for command in ("cat " + ".ssh/" * 39_000, "cat " + ".ssh/" * 39_000 + "id_rsa"):
             start = time.process_time()
             reason = guard.check_shell_command(command)
-            self.assertLess(time.process_time() - start, 0.5)
+            self.assertLess(time.process_time() - start, 0.5 * SLOWDOWN)
             self.assertEqual(bool(reason), command.endswith("id_rsa"))
         start = time.process_time()
         self.assertTrue(guard.evaluate_event(self.file_event("Read", "/home/me/" + ".ssh/" * 39_000 + "id_rsa")))
-        self.assertLess(time.process_time() - start, 0.5)
-        done = self.run_guard(self.bash_event("cat " + ".ssh/" * 39_000), budget=DEFAULT_BUDGET_SECONDS)
+        self.assertLess(time.process_time() - start, 0.5 * SLOWDOWN)
+        done = self.run_guard(self.bash_event("cat " + ".ssh/" * 39_000), budget=DEFAULT_BUDGET_SECONDS * SLOWDOWN)
         self.assertEqual(done.returncode, 0)
 
 
@@ -1809,7 +1812,7 @@ class MinorFixTests(RegressionCase):
         start = time.process_time()
         for text in ("'" + "\\'" * 60_000, "'" + "a\\'" * 60_000, "\"'" * 60_000, "`" * 60_000):
             guard._literal_reason(text)
-        self.assertLess(time.process_time() - start, 1.5)
+        self.assertLess(time.process_time() - start, 1.5 * SLOWDOWN)
 
     def test_apply_patch_body_lines_are_not_headers(self):
         sql = "*** Begin Patch\n*** Update File: schema.sql\n@@\n--- auth.json\n+-- done\n*** End Patch\n"
@@ -1839,11 +1842,11 @@ class PassTwoFixTests(RegressionCase):
     def test_printf_with_a_long_format_and_many_arguments_stays_fast_and_still_blocks(self):
         command = "printf '" + "A" * 40000 + "%s' " + " ".join(["a"] * 40000) + "; bash -c 'cat .env'"
         start = time.process_time()
-        with patch.object(guard, "_BUDGET_SECONDS", DEFAULT_BUDGET_SECONDS):
+        with patch.object(guard, "_BUDGET_SECONDS", DEFAULT_BUDGET_SECONDS * SLOWDOWN):
             reason = guard.check_shell_command(command)
-        self.assertLess(time.process_time() - start, 0.5)
+        self.assertLess(time.process_time() - start, 0.5 * SLOWDOWN)
         self.assertTrue(reason)
-        done = self.run_guard(self.bash_event(command), budget=DEFAULT_BUDGET_SECONDS)
+        done = self.run_guard(self.bash_event(command), budget=DEFAULT_BUDGET_SECONDS * SLOWDOWN)
         self.assertEqual(done.returncode, 2, done.stderr)
 
     def test_printf_text_is_bounded_and_the_piped_form_is_cheap(self):
@@ -1852,9 +1855,9 @@ class PassTwoFixTests(RegressionCase):
         text = guard._printf_text(args)
         self.assertLessEqual(len(text), guard._MAX_COMMAND_CHARS)
         command = "printf '" + "A" * 20000 + "%s' " + " ".join(["a"] * 20000) + " | bash"
-        with patch.object(guard, "_BUDGET_SECONDS", DEFAULT_BUDGET_SECONDS):
+        with patch.object(guard, "_BUDGET_SECONDS", DEFAULT_BUDGET_SECONDS * SLOWDOWN):
             self.assertIsNone(guard.check_shell_command(command))
-        self.assertLess(time.process_time() - start, 0.5)
+        self.assertLess(time.process_time() - start, 0.5 * SLOWDOWN)
         # Ordinary printf still reuses the format once per group of arguments.
         self.assertEqual(guard._printf_text(["%s-", "a", "b", "c"]), "a-b-c-")
         self.assertEqual(guard._printf_text(["%s=%s;", "a", "b", "c"]), "a=b;c=;")

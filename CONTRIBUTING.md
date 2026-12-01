@@ -14,6 +14,8 @@ python3 -m unittest discover -s tests -v
 - `04-Playbooks/scripts/tests/` covers the scripts, the hooks and the docs (`test_docs.py`).
 - `tests/test_skeleton.py` covers the vault notes: required files, byte caps, anchors, lint cleanliness and routing against the example config.
 
+A few guard-hook tests assert CPU-time ceilings and run the guard under its real analysis budget, so they scale both by `AI_STACK_TEST_SLOWDOWN` (default 1, or 8 when the `CI` environment variable is set). If those tests fail only on a slow machine, rerun with a larger value, for example `AI_STACK_TEST_SLOWDOWN=8`.
+
 Tests never touch your real config or run notes: they work in temporary directories. A few tests skip when the platform cannot do something (real symlinks on Windows without privilege, POSIX permission bits on Windows); read the skip reason rather than ignoring it. Only Python 3.13 and 3.14 have been run so far; if you can run another version, say so in your PR.
 
 `test_docs.py` also runs every command in the docs that is tagged with an HTML comment, so a doc whose command no longer works fails the build. In a doc, put `<!-- verify -->` on the line directly above a fenced block of read-only commands (`--help`, lint, routing). Use `<!-- verify-copy -->`, or `verify-copy:win` and `verify-copy:posix` for platform-specific forms, for commands that write files: they run in a throwaway copy of the repo.
