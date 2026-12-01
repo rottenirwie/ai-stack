@@ -1,0 +1,26 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("99-Templates")'
+    - '!file.inFolder("06-Raw")'
+    - file.hasLink(this.file)
+properties:
+  file.name:
+    displayName: Linked Note
+  file.folder:
+    displayName: Folder
+  last_verified:
+    displayName: Last Verified
+views:
+  - type: table
+    name: Notes Linking Here
+    order:
+      - file.name
+      - type
+      - status
+      - file.folder
+      - last_verified
+      - verification
+    sort:
+      - property: file.name
+        direction: ASC

@@ -1,0 +1,109 @@
+filters:
+  and:
+    - file.inFolder("01-Routing/Models")
+    - type == "model"
+formulas:
+  days_stale: if(last_verified, (now() - date(last_verified)).days.round(0), 9999)
+properties:
+  display_name:
+    displayName: Model
+  model_id:
+    displayName: Model ID
+  status:
+    displayName: Status
+  plan_role:
+    displayName: Plan Role
+  model_family:
+    displayName: Family
+  model_tier:
+    displayName: Tier
+  effort_option:
+    displayName: Effort Option
+  default_effort:
+    displayName: Default Effort
+  quota_cost_tier:
+    displayName: Quota Cost
+  best_for:
+    displayName: Best For
+  last_verified:
+    displayName: Last Verified
+  formula.days_stale:
+    displayName: Days Stale
+views:
+  - type: table
+    name: Full Curated Lineup
+    groupBy:
+      property: status
+      direction: ASC
+    order:
+      - display_name
+      - model_id
+      - status
+      - model_tier
+      - plan_role
+      - model_family
+      - default_effort
+      - quota_cost_tier
+      - best_for
+      - last_verified
+    sort:
+      - property: status
+        direction: ASC
+      - property: display_name
+        direction: ASC
+  - type: table
+    name: Active Models by Tier
+    filters:
+      and:
+        - status == "active"
+    groupBy:
+      property: model_tier
+      direction: ASC
+    order:
+      - display_name
+      - model_id
+      - model_tier
+      - plan_role
+      - model_family
+      - effort_option
+      - default_effort
+      - quota_cost_tier
+      - best_for
+      - last_verified
+    sort:
+      - property: model_tier
+        direction: ASC
+      - property: display_name
+        direction: ASC
+  - type: table
+    name: By Plan Role
+    groupBy:
+      property: plan_role
+      direction: ASC
+    order:
+      - display_name
+      - plan_role
+      - model_tier
+      - status
+      - default_effort
+      - quota_cost_tier
+      - last_verified
+    sort:
+      - property: display_name
+        direction: ASC
+  - type: table
+    name: Trial Watchlist
+    filters:
+      and:
+        - status == "untested"
+    order:
+      - display_name
+      - model_id
+      - plan_role
+      - model_family
+      - best_for
+      - last_verified
+      - formula.days_stale
+    sort:
+      - property: display_name
+        direction: ASC

@@ -1,0 +1,84 @@
+filters:
+  and:
+    - file.inFolder("03-Projects")
+    - type == "project_hub"
+formulas:
+  idle_hours_raw: if(last_activity, (now() - date(last_activity)).hours, if(owner_claim != "Unclaimed", 999, 0))
+  idle_hours: if(last_activity, (now() - date(last_activity)).hours.round(0), if(owner_claim != "Unclaimed", 999, 0))
+properties:
+  project:
+    displayName: Project
+  area:
+    displayName: Area
+  owner_claim:
+    displayName: Owner Claim
+  claimed:
+    displayName: Claimed
+  last_activity:
+    displayName: Last Activity
+  repo_path:
+    displayName: Repo Path
+  next_action:
+    displayName: Next Action
+  last_verified:
+    displayName: Last Verified
+  formula.idle_hours:
+    displayName: Idle Hours
+views:
+  - type: table
+    name: Active Projects & Claims
+    filters:
+      and:
+        - status == "active"
+    order:
+      - project
+      - area
+      - status
+      - machine
+      - owner_claim
+      - claimed
+      - last_activity
+      - repo_path
+      - next_action
+      - last_verified
+    sort:
+      - property: area
+        direction: ASC
+      - property: project
+        direction: ASC
+  - type: table
+    name: All Projects by Area
+    groupBy:
+      property: area
+      direction: ASC
+    order:
+      - project
+      - area
+      - status
+      - machine
+      - owner_claim
+      - claimed
+      - last_activity
+      - repo_path
+      - next_action
+      - last_verified
+    sort:
+      - property: project
+        direction: ASC
+  - type: table
+    name: Stale Claims (over 24h idle)
+    filters:
+      and:
+        - owner_claim != "Unclaimed"
+        - formula.idle_hours_raw > 24
+    order:
+      - project
+      - owner_claim
+      - claimed
+      - last_activity
+      - formula.idle_hours
+      - machine
+      - next_action
+    sort:
+      - property: formula.idle_hours
+        direction: DESC

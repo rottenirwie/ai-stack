@@ -1,0 +1,44 @@
+filters:
+  and:
+    - file.inFolder("01-Routing/Recipes")
+    - type == "recipe"
+properties:
+  file.name:
+    displayName: Recipe
+  quota_cost_tier:
+    displayName: Quota Cost
+  write_policy:
+    displayName: Write Policy
+  last_verified:
+    displayName: Last Verified
+views:
+  - type: table
+    name: Active Multi-Agent Recipes
+    filters:
+      and:
+        - status == "active"
+    order:
+      - file.name
+      - tier
+      - quota_cost_tier
+      - write_policy
+      - confidence
+      - last_verified
+    sort:
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: By Quota Cost
+    groupBy:
+      property: quota_cost_tier
+      direction: ASC
+    order:
+      - file.name
+      - quota_cost_tier
+      - tier
+      - status
+      - write_policy
+      - last_verified
+    sort:
+      - property: file.name
+        direction: ASC

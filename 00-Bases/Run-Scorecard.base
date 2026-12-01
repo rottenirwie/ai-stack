@@ -1,0 +1,79 @@
+filters:
+  and:
+    - file.inFolder("01-Routing/Runs")
+    - type == "run_log"
+properties:
+  task_class:
+    displayName: Task Class
+  provider_id:
+    displayName: Provider
+  requested_model:
+    displayName: Requested Model
+  executed_model:
+    displayName: Executed Model
+  rework_needed:
+    displayName: Rework?
+  speed_rating:
+    displayName: Speed
+  quota_impact:
+    displayName: Quota Impact
+  tokens_est:
+    displayName: Tokens (est)
+views:
+  - type: table
+    name: Recent Runs
+    order:
+      - date
+      - machine
+      - task_class
+      - provider_id
+      - requested_model
+      - executed_model
+      - effort
+      - outcome
+      - rework_needed
+      - speed_rating
+      - quota_impact
+      - tokens_est
+    sort:
+      - property: date
+        direction: DESC
+    limit: 50
+  - type: table
+    name: By Executed Model
+    order:
+      - date
+      - task_class
+      - provider_id
+      - executed_model
+      - effort
+      - outcome
+      - rework_needed
+      - speed_rating
+      - quota_impact
+      - tokens_est
+    sort:
+      - property: date
+        direction: DESC
+    groupBy:
+      property: executed_model
+      direction: ASC
+  - type: table
+    name: Failures & Rework Queue
+    filters:
+      or:
+        - outcome != "pass"
+        - rework_needed == true
+    order:
+      - date
+      - machine
+      - task_class
+      - provider_id
+      - executed_model
+      - effort
+      - outcome
+      - rework_needed
+      - quota_impact
+    sort:
+      - property: date
+        direction: DESC

@@ -1,0 +1,22 @@
+# Local, machine-specific provider config (copy from config/providers.example.json)
+config/providers.json
+
+# Python
+__pycache__/
+*.pyc
+
+# Tooling and secrets
+.env
+.env.*
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Obsidian per-machine state
+.obsidian/workspace*.json
+.obsidian/cache
+
+# Local hook state (rate-limit breadcrumbs written by hook_stop_failure.py)
+.ai-stack-state/

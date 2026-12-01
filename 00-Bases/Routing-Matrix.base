@@ -1,0 +1,76 @@
+filters:
+  and:
+    - file.inFolder("01-Routing/Routes")
+    - type == "route"
+formulas:
+  primary_spec: 'if(primary_effort, primary_model + " @ " + primary_effort, primary_model)'
+  fallback_spec: 'if(fallback_effort, fallback_model + " @ " + fallback_effort, fallback_model)'
+  days_stale: 'if(last_verified, (now() - date(last_verified)).days.round(0), 9999)'
+properties:
+  task_class:
+    displayName: Task Class
+  primary_plan_role:
+    displayName: Primary Plan Role
+  formula.primary_spec:
+    displayName: Primary (model @ effort)
+  formula.fallback_spec:
+    displayName: Fallback (model @ effort)
+  quota_cost_tier:
+    displayName: Quota Cost
+  write_policy:
+    displayName: Write Policy
+  last_verified:
+    displayName: Last Verified
+  formula.days_stale:
+    displayName: Days Stale
+views:
+  - type: table
+    name: Active Routing Matrix
+    filters:
+      and:
+        - status == "active"
+    order:
+      - task_class
+      - tier
+      - primary_plan_role
+      - formula.primary_spec
+      - formula.fallback_spec
+      - quota_cost_tier
+      - write_policy
+      - confidence
+      - last_verified
+    sort:
+      - property: task_class
+        direction: ASC
+  - type: table
+    name: By Quota Cost
+    order:
+      - task_class
+      - quota_cost_tier
+      - tier
+      - formula.primary_spec
+      - formula.fallback_spec
+      - write_policy
+      - confidence
+      - last_verified
+    sort:
+      - property: task_class
+        direction: ASC
+    groupBy:
+      property: quota_cost_tier
+      direction: ASC
+  - type: table
+    name: Stale Routes
+    filters:
+      and:
+        - formula.days_stale > 30
+    order:
+      - task_class
+      - tier
+      - formula.primary_spec
+      - confidence
+      - last_verified
+      - formula.days_stale
+    sort:
+      - property: formula.days_stale
+        direction: DESC

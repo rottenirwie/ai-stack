@@ -1,0 +1,31 @@
+{
+  "_comment": "Example. Copy to config/providers.json. unmetered_ready means a provider is eligible without quota data; add quota_used_pct and quota_updated_at to enforce the cutoff, or use quota_policy strict to require fresh data.",
+  "schema_version": 1,
+  "machine_id": "example-machine",
+  "default_threshold_pct": 75,
+  "stale_quota_hours": 6,
+  "cooldown_hours": 2,
+  "providers": {
+    "claude": {
+      "family": "claude",
+      "instance_id": "claude-main",
+      "quota_policy": "unmetered_ready",
+      "effort_key": "effort",
+      "expected_models": ["example-claude-model"]
+    },
+    "codex": {
+      "family": "codex",
+      "instance_id": "codex-main",
+      "quota_policy": "unmetered_ready",
+      "effort_key": "reasoning_effort",
+      "expected_models": ["example-codex-model"]
+    },
+    "gemini": {
+      "family": "gemini",
+      "instance_id": "gemini-main",
+      "quota_policy": "unmetered_ready",
+      "effort_key": "thinking_level",
+      "expected_models": ["example-gemini-model"]
+    }
+  }
+}

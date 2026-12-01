@@ -1,0 +1,76 @@
+filters:
+  and:
+    - file.ext == "md"
+    - '!file.inFolder("99-Templates")'
+    - '!file.inFolder("06-Raw")'
+properties:
+  file.name:
+    displayName: Note
+  file.folder:
+    displayName: Folder
+  last_verified:
+    displayName: Last Verified
+  verification:
+    displayName: Verification
+views:
+  - type: table
+    name: Stale Notes
+    filters:
+      and:
+        - '!last_verified.isEmpty()'
+        - (now() - date(last_verified)).days.round(0) > 90
+    order:
+      - file.name
+      - type
+      - file.folder
+      - last_verified
+      - verification
+    sort:
+      - property: last_verified
+        direction: ASC
+  - type: table
+    name: Unverified AI Queue
+    filters:
+      and:
+        - verification == "unverified"
+    order:
+      - file.name
+      - type
+      - file.folder
+      - last_verified
+      - verification
+    sort:
+      - property: file.folder
+        direction: ASC
+      - property: file.name
+        direction: ASC
+  - type: table
+    name: Recently Verified
+    filters:
+      and:
+        - verification == "verified"
+        - '!last_verified.isEmpty()'
+        - (now() - date(last_verified)).days.round(0) <= 14
+    order:
+      - file.name
+      - type
+      - file.folder
+      - last_verified
+      - verification
+    sort:
+      - property: last_verified
+        direction: DESC
+  - type: table
+    name: Missing Verification Date
+    filters:
+      and:
+        - last_verified.isEmpty()
+        - '!file.inFolder("01-Routing/Runs")'
+    order:
+      - file.name
+      - type
+      - file.folder
+      - verification
+    sort:
+      - property: file.folder
+        direction: ASC
